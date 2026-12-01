@@ -13,7 +13,7 @@ Outputs (in ./out):
 Run:   python console3ds_case.py
 Edit the numbers in the PARAMETERS block, run again, and the STEP/STL files are regenerated.
 All measurements (and what each one is used for) are in ..\\..\\parts_mesurements.txt
-The engineering review this version fixes is in ..\\..\\design_review.txt
+The engineering review this version fixes is in ..\\..\\design_review.txt (review 3 changes: see TODO.md here)
 
 Axes: X = left/right, Y = up/down on the front, Z = thickness (Z = 0 is the back, Z = T is the face).
 All sizes in mm.
@@ -28,12 +28,13 @@ D = 86.0             # overall height (front view)
 # T (thickness) and SPLIT_Z are computed at the end of this block from the breadboard + parts
 R_CORNER = 22.0      # plan-view corner radius (rounded grips)
 FRONT_CHAMFER = 1.5  # 45 deg chamfer on the front outer edge (prints cleaner than a fillet on the bed)
-BACK_FILLET = 4.0    # rounding on the back outer edge (nicer in the hands)
+BACK_CHAMFER = 3.0   # 45 deg chamfer on the back outer edge (on the bed: a fillet there curls up, review 3)
 WALL = 2.5           # side wall thickness
 FACE_T = 2.5         # faceplate thickness
 FLOOR_T = 2.5        # back floor thickness
 LIP_H = 3.0          # alignment lip on the bottom shell (goes inside the top shell)
 LIP_T = 1.4
+LIP_LEAD = 0.5       # 45 deg chamfer on the lip's top outer edge so the shells slide together
 FIT_CLR = 0.2        # clearance between the lip and the top shell's walls
 LEDGE_H = 3.0        # ledge under the lip that ties it to the walls (its underside is a 45 deg staircase)
 
@@ -45,10 +46,11 @@ PILOT_DEPTH = 9.0    # pilot hole depth in the top bosses
 SCREW_D = 3.4        # clearance hole in the bottom shell
 CBORE_D = 6.5        # screw-head well
 CBORE_DEPTH = 18.0   # well depth -> M3x20 screws (about 5.5 mm of thread in the top boss)
+WELL_CHAMFER = 0.5   # chamfer at each well mouth (bed side) against elephant foot
 SACRIFICIAL = 0.2    # one thin layer over each screw hole (prints clean; poke it through with the screw/drill)
-# corner bosses 14 from the ends, middle ones at +-35 (clear of the lip, the bay rim and the screen frame)
+# corner bosses 14 from the ends, middle ones at +-34.5 (clear of the lip, the bay rim and the screen frame)
 BOSSES = [(sx * (W / 2 - 14), sy * (D / 2 - 16)) for sx in (-1, 1) for sy in (-1, 1)] \
-       + [(0, 35.0), (0, -35.0)]
+       + [(0, 34.5), (0, -34.5)]   # +-34.5: 0.89 clear of the lip (review 3, I2)
 
 # ---- Screen: 3.2" ILI9341 SPI + XPT2046 touch, red PCB, landscape ----  (measured 2026-11-26)
 SCR_CX, SCR_CY = 0.0, 0.0      # PCB centre on the case
@@ -70,7 +72,7 @@ SCR_ACTIVE_OFF_X = 0.0         # assumed centred (owner: exact image position do
 SCR_ACTIVE_OFF_Y = 0.0
 SCR_WINDOW_MARGIN = 0.5        # window is this much bigger than the active area on each side
 SCR_WINDOW_CHAMFER = 1.5       # bevel on the window so your finger reaches the touch edges
-SCR_PCB_CLR = 0.5              # total clearance around the PCB in the corner frame
+SCR_PCB_CLR = 1.0              # total clearance around the PCB in the corner frame
 CRADLE_T = 1.6
 CRADLE_LEG = 10.0
 
@@ -79,12 +81,12 @@ BTN_CX = 73.0                  # cluster centre X (right side)
 BTN_CY = 5.0                   # 5 mm above centre: where the thumb rests when holding the bottom corners
 BTN_SPACING = 15.0             # centre of cluster -> centre of each button
 BTN_CAP = 10.0                 # cap size (square, 3 mm tall)
-BTN_HOLE_CLR = 0.6             # hole = cap + this
+BTN_HOLE_CLR = 0.8             # hole = cap + this
 BTN_HOLE_R = 0.5               # hole corner radius (small, so square caps don't rub in the corners)
 BTN_BODY = 12.0                # switch base 12 x 12 x 3.12
 BTN_BASE_H = 3.12
 BTN_TOTAL_H = 8.69             # switch base bottom -> top of cap (cap on, confirmed)
-BTN_PROTRUDE = 2.0             # how far the caps stick out of the face
+BTN_PROTRUDE = 1.5             # how far the caps stick out of the face
 BTN_LEG_L = 4.0                # legs below the switch base (approx.)
 BTN_LEG_PITCH = (12.5, 5.0)    # leg spacing: 12.5 across X (legs come out the +-X sides), 5 along Y
 # socket (printed as part of the top shell)
@@ -93,12 +95,14 @@ SOCK_WALL = 1.6
 SOCK_LEG_GAP = 1.5             # the +-X walls (leg sides) stop this far above the base bottom
 TAB_W = 7.0                    # snap tab width (on the +-Y sides, no legs there)
 TAB_T = 0.8                    # snap tab thickness (0.8 is safe in PLA and PETG)
-TAB_SLIT = 0.6
+TAB_SLIT = 0.8                 # wide enough that a 0.4 nozzle does not web it shut
 HOOK = 0.6                     # how far each hook sticks in under the switch base (0.45 overlap when centred)
-HOOK_CATCH_CLR = 0.05          # hook catch is this far below the base bottom
-HOOK_LEN = 1.0                 # tube continues this far below the base bottom (hook height)
+HOOK_CATCH_CLR = 0.2           # hook catch is this far below the base bottom (room for the overhang to droop)
+HOOK_LEN = 1.4                 # tube continues this far below the base bottom (hook height)
+HOOK_RAMP_H = 1.0              # height of the lead-in ramp (0.6 over 1.0 = 31 deg: about half the push-in force)
+TAB_RELIEF = 1.0               # pocket in the face underside around each tab root: makes the tab 1 mm longer
 HOOK_W = 6.0
-RING_TAB_GAP = 0.4             # stop ring is kept away from the tabs so they bend from the face
+RING_TAB_GAP = 0.9             # stop ring is kept away from the tabs so they bend from the face
 #  Nintendo layout: A right, B bottom, X top, Y left
 BTN_POS = {"A": (BTN_SPACING, 0), "B": (0, -BTN_SPACING), "X": (0, BTN_SPACING), "Y": (-BTN_SPACING, 0)}
 
@@ -211,7 +215,7 @@ JOY_HEADER_END_Y = joy_to_case(-JOY_PCB_L / 2, 0.0)[1]
 
 # ---------------- Base body ----------------
 body = rrect(W, D, R_CORNER, T)
-body = body.faces(">Z").edges().chamfer(FRONT_CHAMFER).faces("<Z").edges().fillet(BACK_FILLET)
+body = body.faces(">Z").edges().chamfer(FRONT_CHAMFER).faces("<Z").edges().chamfer(BACK_CHAMFER)
 inner = rrect(W - 2 * WALL, D - 2 * WALL, R_CORNER - WALL, T - FLOOR_T - FACE_T, FLOOR_T)
 body = body.cut(inner)
 
@@ -253,8 +257,9 @@ for sx in (-1, 1):
 top = top.union(frame.intersect(corners))
 
 # button sockets: the switch is pushed in from the back and clicks behind 2 hooks.
-#   - stop ring under the face: the switch base presses against it (no rattle)
+#   - stop ring under the face, on the 2 leg sides: the switch base presses against it (no rattle)
 #   - +-X walls (leg sides) stop above the legs, +-Y walls carry the flexible snap tabs
+#   - the tabs start TAB_RELIEF up inside the face (pocket around the root) so they bend less (review 3)
 btn_base_z = T + BTN_PROTRUDE - BTN_TOTAL_H          # bottom of the switch base
 btn_base_top = btn_base_z + BTN_BASE_H
 ring_t = FACE_UNDER - btn_base_top                   # = gap between the switch base and the face
@@ -264,7 +269,7 @@ tube_bot = btn_base_z - HOOK_LEN
 hole = BTN_CAP + BTN_HOLE_CLR
 
 
-def button_socket(x, y):
+def button_socket(x, y, catch_clr=HOOK_CATCH_CLR, tab_t=TAB_T):
     hw = sock_in / 2
     # stop ring (kept RING_TAB_GAP away from the tab walls so the tabs bend from the face)
     ring = box(sock_in + 0.02, sock_in - 2 * RING_TAB_GAP, ring_t + 0.1, x, y, btn_base_top) \
@@ -281,24 +286,46 @@ def button_socket(x, y):
         s = s.union(box(sock_out, SOCK_WALL, tab_h + 0.1, x, wy_, tube_bot))
         for k in (-1, 1):   # slits up to the face
             s = s.cut(box(TAB_SLIT, SOCK_WALL + 0.2, tab_h + 0.2, x + k * (TAB_W / 2 + TAB_SLIT / 2), wy_, tube_bot - 0.1))
-        # thin the tab from the outside: TAB_T left on the inside
-        s = s.cut(box(TAB_W, SOCK_WALL - TAB_T + 0.1, tab_h + 0.2, x, y + sy * (hw + TAB_T + (SOCK_WALL - TAB_T) / 2 + 0.05),
+        # thin the tab from the outside: tab_t left on the inside
+        s = s.cut(box(TAB_W, SOCK_WALL - tab_t + 0.1, tab_h + 0.2, x, y + sy * (hw + tab_t + (SOCK_WALL - tab_t) / 2 + 0.05),
                       tube_bot - 0.1))
-        # hook: flat catch on top (under the switch base), 45 deg ramp at the bottom so the switch pushes it open
-        z_catch = btn_base_z - HOOK_CATCH_CLR
+        # hook: flat catch on top (under the switch base), ramp of HOOK_RAMP_H at the bottom so the switch
+        # pushes it open gently
+        z_catch = btn_base_z - catch_clr
         inner_y = y + sy * hw            # inside face of the tab
-        prof = [(0.1, 0), (-HOOK, 0), (-HOOK, -(z_catch - tube_bot - HOOK)), (0.1, -(z_catch - tube_bot))]  # 0.1 into the tab so it fuses
+        L = z_catch - tube_bot
+        prof = [(0.1, 0), (-HOOK, 0), (-HOOK, -(L - HOOK_RAMP_H)), (0, -L), (0.1, -L)]  # 0.1 into the tab so it fuses
         hook_ = (cq.Workplane("YZ").polyline([(sy * p[0], p[1]) for p in prof]).close()
                  .extrude(HOOK_W / 2, both=True).translate((x, inner_y, z_catch)))
         s = s.union(hook_)
     return s
 
 
-for (bx, by) in BTN_POS.values():
-    x, y = BTN_CX + bx, BTN_CY + by
-    top = top.union(button_socket(x, y))
-    top = top.cut(rrect(hole, hole, BTN_HOLE_R, FACE_T + 2, FACE_UNDER - 1, x, y))
-    top = top.cut(bevel_cut(hole, hole, 0.6, x, y))
+def tab_relief(x, y, tab_t=TAB_T):
+    """Pocket TAB_RELIEF deep in the face underside around both tab roots, with the tabs carried up into it."""
+    hw = sock_in / 2
+    cut, keep = None, None
+    for sy in (-1, 1):
+        y_in, y_out = hw - RING_TAB_GAP, hw + SOCK_WALL          # from the ring edge to the outside of the wall
+        c = box(TAB_W + 2 * TAB_SLIT, y_out - y_in, TAB_RELIEF + 0.1, x, y + sy * (y_in + y_out) / 2,
+                FACE_UNDER - 0.1)
+        k = box(TAB_W, tab_t, TAB_RELIEF + 0.2, x, y + sy * (hw + tab_t / 2), FACE_UNDER - 0.1)
+        cut = c if cut is None else cut.union(c)
+        keep = k if keep is None else keep.union(k)
+    return cut, keep
+
+
+def add_buttons(shape, variants=None):
+    """variants: {"A": dict(catch_clr=..., tab_t=...), ...} for the test print sweep."""
+    for name, (bx, by) in BTN_POS.items():
+        x, y = BTN_CX + bx, BTN_CY + by
+        kw = (variants or {}).get(name, {})
+        cut, keep = tab_relief(x, y, kw.get("tab_t", TAB_T))
+        shape = shape.cut(cut).union(keep)
+        shape = shape.union(button_socket(x, y, **kw))
+        shape = shape.cut(rrect(hole, hole, BTN_HOLE_R, FACE_T + 2, FACE_UNDER - 1, x, y))
+        shape = shape.cut(bevel_cut(hole, hole, 0.6, x, y))
+    return shape
 
 # joystick opening + 4 full round posts at the measured holes (M3x8 from behind)
 top = top.cut(cyl(JOY_HOLE_D, FACE_T + 2, JOY_CX, JOY_CY, FACE_UNDER - 1))
@@ -315,6 +342,7 @@ for (x, y) in BOSSES:
 
 # ---------------- BOTTOM SHELL ----------------
 lip_o = rrect(W - 2 * WALL - 2 * FIT_CLR, D - 2 * WALL - 2 * FIT_CLR, R_CORNER - WALL - FIT_CLR, LIP_H, SPLIT_Z)
+lip_o = lip_o.faces(">Z").edges().chamfer(LIP_LEAD)     # lead-in: the top shell slides on easily
 lip_in_w, lip_in_d = W - 2 * WALL - 2 * FIT_CLR - 2 * LIP_T, D - 2 * WALL - 2 * FIT_CLR - 2 * LIP_T
 lip_in_r = R_CORNER - WALL - FIT_CLR - LIP_T
 lip_i = rrect(lip_in_w, lip_in_d, lip_in_r, LIP_H + 5, SPLIT_Z - LEDGE_H - 0.5)
@@ -332,6 +360,9 @@ bottom = bottom.union(lip_o.union(ledge).cut(void))
 for (x, y) in BOSSES:
     bottom = bottom.union(cyl(BOSS_D_BOT, SPLIT_Z - FLOOR_T + 0.1, x, y, FLOOR_T - 0.1))
     bottom = bottom.cut(cyl(CBORE_D, CBORE_DEPTH + 1, x, y, -1))                                   # screw well
+    bottom = bottom.cut(cq.Workplane("XY").workplane(offset=-0.01).center(x, y)                    # mouth chamfer
+                        .circle(CBORE_D / 2 + WELL_CHAMFER + 0.01).workplane(offset=WELL_CHAMFER + 0.01)
+                        .circle(CBORE_D / 2).loft())
     bottom = bottom.cut(cyl(SCREW_D, SPLIT_Z + 2, x, y, CBORE_DEPTH + SACRIFICIAL))                # screw hole
 
 # breadboard bay: low wall around the breadboard on the floor (plain rectangle)
@@ -346,7 +377,20 @@ USB_X = -BB_L / 2 + ESP_W / 2
 USB_ZC = FLOOR_T + USB_ABOVE_BB_BOTTOM
 usb = box(USB_W, WALL * 4, USB_H, USB_X, -(D / 2 - WALL / 2), USB_ZC - USB_H / 2).edges("|Y").fillet(2.0)
 bottom = bottom.cut(usb)
+# no thin lip strip bridging over the slot: cut the lip (and ledge) away above it
+lip_band = FIT_CLR + LIP_T + 0.4
+bottom = bottom.cut(box(USB_W, lip_band, SPLIT_Z + LIP_H + 1 - (USB_ZC + USB_H / 2 - 0.1),
+                        USB_X, -(D / 2 - WALL - lip_band / 2 + 0.2), USB_ZC + USB_H / 2 - 0.1))
 top = top.cut(usb)   # the port is right at the split line, so the slot goes into both shells
+
+# buttons last, so the test print can get its own socket variants
+top_no_btn = top
+top = add_buttons(top_no_btn)
+# test print: the 4 sockets are a small sweep (as seen from the front): X/Y/A = hook catch 0.1/0.2/0.3,
+# B = catch 0.2 with thinner 0.7 tabs. The real top shell uses the PARAMETERS values everywhere.
+BTN_TEST_VARIANTS = {"X": dict(catch_clr=0.1), "Y": dict(catch_clr=0.2), "A": dict(catch_clr=0.3),
+                     "B": dict(catch_clr=0.2, tab_t=0.7)}
+top_test = add_buttons(top_no_btn, BTN_TEST_VARIANTS)
 
 # ---------------- Export ----------------
 os.makedirs(OUT, exist_ok=True)
@@ -378,7 +422,7 @@ test_regions = {
 }
 test = None
 for name, region in test_regions.items():
-    piece = top.intersect(region.cut(no_bosses))
+    piece = top_test.intersect(region.cut(no_bosses))
     test = piece if test is None else test.union(piece)
 face_down = lambda shape: shape.rotate((0, 0, 0), (0, 1, 0), 180).translate((0, 0, T))
 cq.exporters.export(face_down(test), os.path.join(OUT, "test_print.stl"), tolerance=0.02, angularTolerance=0.1)
