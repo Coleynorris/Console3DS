@@ -102,12 +102,13 @@ BP_T = 3.0                     # plate thickness
 BP_REACH = 24.5                # cluster centre -> end of each arm
 BP_ARM = 20.0                  # arm width
 BP_POST_OFF = 12.0             # the 4 plate posts sit at (+-12, +-12) from the cluster centre (between the buttons)
-BP_POST_D = 6.0
+BP_POST_D = 7.0                # 2.25 wall round the pilot (6.0 left only 1.75: could crack when screwing in)
+BP_PRELOAD = 0.1               # posts end this far short of the switch seat: the screws press the switches in, no rattle
 BP_SCREW_D = 3.4               # clearance hole in the plate (M3x8 self-tap into the posts)
 BP_PILOT_DEPTH = 5.5           # post (4.7) + 0.8 into the face: 1.7 of face left over the hole
 BP_SUPPORT = 9.2               # square under each switch that the plate presses on (switch base is 12)
-BP_SLOT_W = 3.4                # leg slot width (a female jumper plug is 2.54 square)
-BP_SLOT_L = 8.6                # leg slot length (legs 5 apart + the plugs)
+BP_SLOT_W = 3.4                # leg hole size, square (a female jumper plug is 2.54 square)
+BP_LEG_PITCH = 5.0             # the 2 legs on one side are 5 apart: one hole per leg, 1.6 bridge between them
 #  Nintendo layout: A right, B bottom, X top, Y left
 BTN_POS = {"A": (BTN_SPACING, 0), "B": (0, -BTN_SPACING), "X": (0, BTN_SPACING), "Y": (-BTN_SPACING, 0)}
 
@@ -292,7 +293,7 @@ def add_buttons(shape):
         shape = shape.cut(rrect(hole, hole, BTN_HOLE_R, FACE_T + 2, FACE_UNDER - 1, x, y))
         shape = shape.cut(bevel_cut(hole, hole, 0.6, x, y))
     for (x, y) in BP_POSTS:   # back plate posts, M3x8 self-tap from behind
-        shape = shape.union(cyl(BP_POST_D, FACE_UNDER - btn_base_z + 0.1, x, y, btn_base_z))
+        shape = shape.union(cyl(BP_POST_D, FACE_UNDER - btn_base_z - BP_PRELOAD + 0.1, x, y, btn_base_z + BP_PRELOAD))
         shape = shape.cut(cyl(PILOT_D, BP_PILOT_DEPTH + 0.1, x, y, btn_base_z - 0.1))
     return shape
 
@@ -306,14 +307,17 @@ def button_plate():
         .union(rrect(2 * BP_POST_OFF + BP_POST_D + 2, 2 * BP_POST_OFF + BP_POST_D + 2, 5.0, BP_T, z0, BTN_CX, BTN_CY))
     for (x, y) in BP_POSTS:
         p = p.cut(cyl(BP_SCREW_D, BP_T + 2, x, y, z0 - 1))
-    # 4 leg slots round each switch (legs + jumper plugs go through on whichever 2 sides they come out)
+    # leg holes on all 4 sides of each switch (legs + jumper plugs go through on whichever 2 sides they come out):
+    # 2 square holes per side, one per leg, so the support square stays tied on by 1.6 bridges (review 4)
     s0 = BP_SUPPORT / 2
+    o = s0 + BP_SLOT_W / 2
     for (bx, by) in BTN_POS.values():
         x, y = BTN_CX + bx, BTN_CY + by
-        for sx in (-1, 1):
-            p = p.cut(box(BP_SLOT_W, BP_SLOT_L, BP_T + 2, x + sx * (s0 + BP_SLOT_W / 2), y, z0 - 1))
-        for sy in (-1, 1):
-            p = p.cut(box(BP_SLOT_L, BP_SLOT_W, BP_T + 2, x, y + sy * (s0 + BP_SLOT_W / 2), z0 - 1))
+        for s in (-1, 1):
+            for k in (-1, 1):
+                a = k * BP_LEG_PITCH / 2
+                p = p.cut(box(BP_SLOT_W, BP_SLOT_W, BP_T + 2, x + s * o, y + a, z0 - 1))
+                p = p.cut(box(BP_SLOT_W, BP_SLOT_W, BP_T + 2, x + a, y + s * o, z0 - 1))
     return p
 
 # joystick opening + 4 full round posts at the measured holes (M3x8 from behind)
@@ -428,7 +432,7 @@ print(f"Stick sticks out {JOY_STICK_H - JOY_FACE_ABOVE_PCB:.1f} mm, caps stick o
 print("Joystick holes on the case: " + ", ".join(f"{n}=({x:.2f},{y:.2f})" for n, (x, y) in JOY_HOLES.items()))
 print(f"USB-C slot centre at Z={USB_ZC:.1f}, X={USB_X:.1f}")
 print(f"Breadboard bay {bb_in_x:.1f} x {bb_in_y:.1f} mm, breadboard top at Z={FLOOR_T + BB_H:.1f}")
-print(f"Button plate posts {FACE_UNDER - btn_base_z:.2f} tall, plate {BP_T} thick, plate bottom at Z={btn_base_z - BP_T:.2f}")
+print(f"Button plate posts {FACE_UNDER - btn_base_z - BP_PRELOAD:.2f} tall ({BP_PRELOAD} preload on the switches), plate {BP_T} thick, plate bottom at Z={btn_base_z - BP_T:.2f}")
 print(f"Joystick hole {JOY_HOLE_D} at the underside -> {JOY_HOLE_D + 2 * JOY_HOLE_CHAMFER} at the face top")
 print(f"Screws: 6 x M3x20 case (max {case_screw_max:.1f} long), 4 x M3x8 joystick, 4 x M3x8 button plate, "
       f"4 x M3x6 screen")

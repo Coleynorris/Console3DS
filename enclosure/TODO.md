@@ -49,8 +49,12 @@ The half-circle notches on the test pieces are normal: a case screw post was cut
 
 Buttons:
 - [ ] Put the 4 switches (caps on) into the pockets from the back, legs on either pair of sides.
-- [ ] Screw `button_plate` on with 4 x M3x8: the switches can't move, the caps move freely in their holes.
-- [ ] Push the jumper plugs onto the legs through the plate slots.
+- [ ] Screw `button_plate` on with 4 x M3x8 (**never M3x10**: it would push through the face).
+  The switches can't move, the caps move freely in their holes.
+  The posts stop 0.1 mm short on purpose, so the screws press the switches in: tighten until snug, not hard.
+  If a switch still rattles, put a paper shim between it and the plate.
+- [ ] Push the jumper plugs onto the legs through the plate holes (one square hole per leg).
+- [ ] Close the case with the wires in: there's only about 7 mm above the breadboard for them to bend.
 - [ ] Press each cap hard about 30 times: every switch clicks and nothing comes out.
 
 Joystick:
@@ -96,3 +100,10 @@ Corner pieces:
 - Joystick: the stem rubbed on the hole edge. The module now sits 2 mm closer to the face (stem swings less
   there) and the hole has a 45 deg bevel: 26 mm at the underside, 30 mm at the face top.
 - Joystick screw holes were up to ~1 mm off the posts: see Step 0.
+
+## Changes from engineering review 4 (2026-12-05)
+
+- Button plate: each long leg slot is now 2 square holes (3.4 x 3.4, one per leg). The pad under each switch
+  was held on by 0.42 mm strips only; now by 1.6 mm bridges.
+- Plate posts 7 mm wide (were 6): thicker wall round the screw hole, less risk of cracking.
+- Plate posts 0.1 mm shorter (`BP_PRELOAD`), so the screws press the switches in and they don't rattle.
