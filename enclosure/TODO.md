@@ -9,7 +9,7 @@
 - **Button plate**: screws onto the top shell behind the 4 switches and holds them in.
 - **Bottom shell** (back): tray for the breadboard + ESP32, USB-C slot at the bottom-left edge, 6 screw wells.
 - The shells line up with a lip on the bottom shell and close with 6 screws from the back.
-- `out/assembly.step` shows both shells closed (only the shells; no screen, switches, joystick or breadboard).
+- `out/assembly.step` shows both shells closed + the button plate (no screen, switches, joystick or breadboard).
 
 ## Material
 
@@ -107,3 +107,14 @@ Corner pieces:
   was held on by 0.42 mm strips only; now by 1.6 mm bridges.
 - Plate posts 7 mm wide (were 6): thicker wall round the screw hole, less risk of cracking.
 - Plate posts 0.1 mm shorter (`BP_PRELOAD`), so the screws press the switches in and they don't rattle.
+
+## Changes from engineering review 5 (2026-12-05)
+
+- Joystick bevel 2.3 (was 2.0): opening 26 mm at the underside -> 30.6 mm at the face top, about 0.3 mm more
+  room for the tilted stem at the tight edge.
+- Verdict: buttons ready. Print `test_print`, `button_plate` and the corner pieces now; print the full top shell
+  only after Step 0 (joystick holes) and the joystick tilt test pass.
+- Joystick tilt: if the stem or cap rim still hits the face at full tilt, set `JOY_FACE_ABOVE_PCB = 17`.
+- In the slicer preview (top shell / test_print, 0.2 layers): the stop-ring underside should end at 4.0 mm and
+  the plate post tips at 7.0 mm (that gives the switches about 0.12 mm of preload).
+- Measure the switch leg spacing once (model assumes 12.5 x 5; the holes allow about +-0.4).

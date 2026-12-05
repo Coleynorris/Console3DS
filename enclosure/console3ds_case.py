@@ -105,7 +105,7 @@ BP_POST_OFF = 12.0             # the 4 plate posts sit at (+-12, +-12) from the 
 BP_POST_D = 7.0                # 2.25 wall round the pilot (6.0 left only 1.75: could crack when screwing in)
 BP_PRELOAD = 0.1               # posts end this far short of the switch seat: the screws press the switches in, no rattle
 BP_SCREW_D = 3.4               # clearance hole in the plate (M3x8 self-tap into the posts)
-BP_PILOT_DEPTH = 5.5           # post (4.7) + 0.8 into the face: 1.7 of face left over the hole
+BP_PILOT_DEPTH = 5.5           # post (4.59) + 0.8 into the face: 1.7 of face left over the hole
 BP_SUPPORT = 9.2               # square under each switch that the plate presses on (switch base is 12)
 BP_SLOT_W = 3.4                # leg hole size, square (a female jumper plug is 2.54 square)
 BP_LEG_PITCH = 5.0             # the 2 legs on one side are 5 apart: one hole per leg, 1.6 bridge between them
@@ -129,8 +129,9 @@ JOY_STICK_H = JOY_METAL_H + 18.0   # PCB top -> top of the black stick (black pa
 JOY_BODY = 25.14               # overall size of the stick mechanism (for the fit check)
 JOY_HOLE_D = 26.0              # opening at the face UNDERSIDE: the 19 mm stick passes through it, the 25 mm black
                                # cap is above the face. Must stay < 2 x (post distance from stick - JOY_POST_D/2) = 26.2
-JOY_HOLE_CHAMFER = 2.0         # 45 deg bevel up to the face top (30 mm there): the tilted stem swings wider the
-                               # higher it is, a 1 mm bevel made it rub on the hole edge (print 1)
+JOY_HOLE_CHAMFER = 2.3         # 45 deg bevel up to the face top (30.6 mm there): the tilted stem swings wider the
+                               # higher it is, a 1 mm bevel made it rub on the hole edge (print 1). 2.3 leaves
+                               # only a 0.2 straight edge at 26 mm (review 5); the bevel starts above the posts
 JOY_FACE_ABOVE_PCB = 16.0      # face top -> joystick PCB top: face underside 2 above the metal, stick sticks out 13.5
                                # (was 18: the lower the face sits on the stem, the less the stem swings there)
 JOY_POST_D = 5.5               # full round posts, one per hole (small enough to miss the header solder tips)
