@@ -37,7 +37,7 @@ The posts are placed from hole-edge -> PCB-edge measurements, and small errors t
       Measure outside edge to outside edge of the two holes, then subtract the hole diameter (3.5).
 - [ ] Also measure one diagonal (top-left -> bottom-right) to check the holes form a true rectangle.
 - [ ] Update `JOY_HOLE_EDGES` in `console3ds_case.py` to match, run the script again.
-- [ ] If the holes still don't line up after that: use M2.5 screws (more play in the 3.5 holes) and set `JOY_PILOT_D` to 2.0.
+- [ ] If the holes still don't line up after that: drill the joystick PCB holes out to 3.8 mm for a bit more play.
 
 ## Step 1: print the test pieces first (about 1-2 h instead of 6-8 h per shell)
 
@@ -57,12 +57,18 @@ Buttons:
 - [ ] Close the case with the wires in: there's only about 7 mm above the breadboard for them to bend.
 - [ ] Press each cap hard about 30 times: every switch clicks and nothing comes out.
 
+Printed threads (every hole a screw goes into):
+- [ ] An M3 screw turns in by hand with a screwdriver, without forcing, and doesn't spin loose when tightened.
+- [ ] Too tight: raise `THREAD_MAJOR_D` and `THREAD_MINOR_D` by 0.1. Too loose / strips: lower them by 0.1.
+      Then run the script again and reprint only the test piece.
+- [ ] Don't over-tighten: printed threads strip if you crank them. Snug is enough.
+
 Joystick:
-- [ ] The 4 M3x8 screws bite in the posts, the module sits flat.
+- [ ] The 4 M3x8 screws turn into the printed threads by hand (a screwdriver, no forcing) and hold; the module sits flat.
 - [ ] Tilt the stick all the way in every direction: it doesn't hit the face.
 
 Screen:
-- [ ] The PCB goes into the corner frame and lines up with the 4 posts (M3x6, or M2.5 if M3 is too tight in the 3.05 holes).
+- [ ] The PCB goes into the corner frame and lines up with the 4 posts (M3x6; if M3 is too tight in the 3.05 PCB holes, drill them to 3.2).
 - [ ] The picture is centred in the window. If it is off, measure by how much and set `SCR_ACTIVE_OFF_X` / `_Y`.
 
 Corner pieces:
@@ -78,7 +84,8 @@ Corner pieces:
 
 ## Hardware to buy / have
 
-- 6 x M3x20 (case), 4 x M3x8 (joystick), 4 x M3x8 (button plate), 4 x M3x6 or M2.5x6 (screen), all self-tapping into plastic.
+- 6 x M3x20 (case), 4 x M3x8 (joystick), 4 x M3x8 (button plate), 4 x M3x6 (screen): **plain M3 machine screws**,
+  they go into threads printed in the posts and bosses.
 - Female jumper wires for the switch legs (squeeze the plug with pliers if it's loose on the flat legs).
 
 ## Changes from engineering review 3 (2026-12-01)
@@ -118,3 +125,9 @@ Corner pieces:
 - In the slicer preview (top shell / test_print, 0.2 layers): the stop-ring underside should end at 4.0 mm and
   the plate post tips at 7.0 mm (that gives the switches about 0.12 mm of preload).
 - Measure the switch leg spacing once (model assumes 12.5 x 5; the holes allow about +-0.4).
+
+## Printed threads (2026-12-09)
+
+- Every hole a screw goes into (case bosses, joystick, button plate, screen) now has a printed M3 thread
+  (pitch 0.5, a bit oversize for print shrink, 45 deg lead-in): plain M3 machine screws, no self-tappers.
+  `THREADS = False` in the script brings back the plain self-tap pilot holes.

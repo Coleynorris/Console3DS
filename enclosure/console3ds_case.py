@@ -42,9 +42,17 @@ LEDGE_H = 3.0        # ledge under the lip that ties it to the walls (its unders
 # ---- Case screws: 6 x M3x20 from the back, heads sit at the bottom of deep "wells" ----
 BOSS_D = 7.0         # top-shell bosses
 BOSS_D_BOT = 10.0    # bottom-shell bosses (wider: they hold the deep screw wells)
-PILOT_D = 2.5        # M3 self-tap into plastic (2.5 = tighter grip, review 2 N-3)
+PILOT_D = 2.5        # plain pilot size (only used if THREADS = False: M3 self-tap into plastic)
 PILOT_DEPTH = 9.0    # pilot hole depth in the top bosses
 SCREW_D = 3.4        # clearance hole in the bottom shell
+# ---- Printed M3 threads in every hole a screw bites into (case bosses, joystick, button plate, screen) ----
+# Plain M3 machine screws go straight in. Sized a bit loose because printed holes come out small;
+# if the screws are too tight / too loose, change THREAD_MAJOR_D / THREAD_MINOR_D by 0.1 and reprint a test piece.
+THREADS = True       # False = plain PILOT_D holes for self-tapping screws (the old way)
+THREAD_PITCH = 0.5   # M3 coarse
+THREAD_MAJOR_D = 3.3 # M3 is 3.0: +0.3 for print shrink
+THREAD_MINOR_D = 2.6 # bore the screw's crests run in (M3 nut minor is about 2.46)
+THREAD_LEAD_IN = 0.5 # 45 deg chamfer at the hole mouth so the screw starts straight
 CBORE_D = 6.5        # screw-head well
 CBORE_DEPTH = 18.0   # well depth -> M3x20 screws (about 5.5 mm of thread in the top boss)
 WELL_CHAMFER = 0.5   # chamfer at each well mouth (bed side) against elephant foot
@@ -135,7 +143,7 @@ JOY_HOLE_CHAMFER = 2.3         # 45 deg bevel up to the face top (30.6 mm there)
 JOY_FACE_ABOVE_PCB = 16.0      # face top -> joystick PCB top: face underside 2 above the metal, stick sticks out 13.5
                                # (was 18: the lower the face sits on the stem, the less the stem swings there)
 JOY_POST_D = 5.5               # full round posts, one per hole (small enough to miss the header solder tips)
-JOY_PILOT_D = 2.5              # M3x8 self-tap
+JOY_PILOT_D = 2.5              # M3x8 (only used if THREADS = False)
 JOY_BACK_CLR = 5.0             # behind the PCB: the bent header + plugs lie flat (they stick out past the PCB end)
 JOY_PLUG_OUT = 16.0            # header + wire plugs past the PCB end (est., checked against the walls)
 
@@ -196,6 +204,32 @@ def cone_cut(d, chamfer, x, y):
             .workplane(offset=chamfer + e).circle(d / 2 + chamfer + e).loft())
 
 
+_thread_cache = {}
+
+
+def screw_hole(x, y, z0, depth, pilot_d=PILOT_D):
+    """Hole a screw coming from below (-Z) bites into: starts at z0, goes depth up.
+    THREADS = True -> printed M3 thread + lead-in chamfer, otherwise a plain pilot hole."""
+    if not THREADS:
+        return cyl(pilot_d, depth, x, y, z0)
+    key = round(depth, 3)
+    if key not in _thread_cache:
+        r_min, r_maj = THREAD_MINOR_D / 2, THREAD_MAJOR_D / 2
+        r0 = r_min - 0.05                                           # profile base, just inside the bore
+        base = 0.92 * THREAD_PITCH                                  # < pitch: the turns never touch each other
+        tip = max(0.02, base - 2 * (r_maj - r0) * 0.577)            # 60 deg flanks, small flat at the major dia
+        turns_h = depth - THREAD_PITCH                              # thread stops half a turn short of the end
+        helix = cq.Wire.makeHelix(THREAD_PITCH, turns_h, r0)
+        prof = (cq.Workplane("XZ").polyline([(r0, -base / 2), (r_maj, -tip / 2),
+                                             (r_maj, tip / 2), (r0, base / 2)]).close())
+        thread = prof.sweep(cq.Workplane("XY").add(helix), isFrenet=True)
+        bore = cq.Workplane("XY").circle(r_min).extrude(depth)
+        lead = (cq.Workplane("XY").workplane(offset=-0.01).circle(r_maj + THREAD_LEAD_IN)
+                .workplane(offset=THREAD_LEAD_IN + (r_maj - r_min) + 0.01).circle(r_min).loft())
+        _thread_cache[key] = bore.union(thread.translate((0, 0, THREAD_PITCH / 2))).union(lead)
+    return _thread_cache[key].translate((x, y, z0))
+
+
 # ---- joystick hole positions on the case ----
 def _joy_hole_uv(name):
     """Hole centre in the PCB frame as seen from the front (stick side): u = long side, + to the right;
@@ -247,7 +281,7 @@ for sx in (-1, 1):
         x = SCR_CX + sx * (SCR_PCB_X / 2 - SCR_HOLE_INSET)
         y = SCR_CY + sy * (SCR_PCB_Y / 2 - SCR_HOLE_INSET)
         top = top.union(cyl(SCR_POST_D, FACE_UNDER - scr_pcb_top + 0.1, x, y, scr_pcb_top))
-        top = top.cut(cyl(PILOT_D, SCR_GLASS_H + SCR_GLASS_GAP + 1.5, x, y, scr_pcb_top - 0.1))
+        top = top.cut(screw_hole(x, y, scr_pcb_top - 0.1, SCR_GLASS_H + SCR_GLASS_GAP + 1.5))
 
 # screen corner frame (locates the PCB edges)
 cr_h = SCR_GLASS_GAP + SCR_GLASS_H + SCR_PCB_T
@@ -295,7 +329,7 @@ def add_buttons(shape):
         shape = shape.cut(bevel_cut(hole, hole, 0.6, x, y))
     for (x, y) in BP_POSTS:   # back plate posts, M3x8 self-tap from behind
         shape = shape.union(cyl(BP_POST_D, FACE_UNDER - btn_base_z - BP_PRELOAD + 0.1, x, y, btn_base_z + BP_PRELOAD))
-        shape = shape.cut(cyl(PILOT_D, BP_PILOT_DEPTH + 0.1, x, y, btn_base_z - 0.1))
+        shape = shape.cut(screw_hole(x, y, btn_base_z + BP_PRELOAD - 0.1, BP_PILOT_DEPTH + 0.1 - BP_PRELOAD))
     return shape
 
 
@@ -327,12 +361,12 @@ top = top.cut(cone_cut(JOY_HOLE_D, JOY_HOLE_CHAMFER, JOY_CX, JOY_CY))
 joy_pcb_top = T - JOY_FACE_ABOVE_PCB
 for (x, y) in JOY_HOLES.values():
     top = top.union(cyl(JOY_POST_D, FACE_UNDER - joy_pcb_top + 0.1, x, y, joy_pcb_top))
-    top = top.cut(cyl(JOY_PILOT_D, 8.0, x, y, joy_pcb_top - 0.1))
+    top = top.cut(screw_hole(x, y, joy_pcb_top - 0.1, 8.0, JOY_PILOT_D))
 
 # screw bosses (top half)
 for (x, y) in BOSSES:
     top = top.union(cyl(BOSS_D, FACE_UNDER - SPLIT_Z + 0.1, x, y, SPLIT_Z))
-    top = top.cut(cyl(PILOT_D, min(PILOT_DEPTH, FACE_UNDER - SPLIT_Z - 0.5), x, y, SPLIT_Z - 0.1))
+    top = top.cut(screw_hole(x, y, SPLIT_Z - 0.1, min(PILOT_DEPTH, FACE_UNDER - SPLIT_Z - 0.5)))
 
 # ---------------- BOTTOM SHELL ----------------
 lip_o = rrect(W - 2 * WALL - 2 * FIT_CLR, D - 2 * WALL - 2 * FIT_CLR, R_CORNER - WALL - FIT_CLR, LIP_H, SPLIT_Z)
@@ -436,4 +470,4 @@ print(f"Breadboard bay {bb_in_x:.1f} x {bb_in_y:.1f} mm, breadboard top at Z={FL
 print(f"Button plate posts {FACE_UNDER - btn_base_z - BP_PRELOAD:.2f} tall ({BP_PRELOAD} preload on the switches), plate {BP_T} thick, plate bottom at Z={btn_base_z - BP_T:.2f}")
 print(f"Joystick hole {JOY_HOLE_D} at the underside -> {JOY_HOLE_D + 2 * JOY_HOLE_CHAMFER} at the face top")
 print(f"Screws: 6 x M3x20 case (max {case_screw_max:.1f} long), 4 x M3x8 joystick, 4 x M3x8 button plate, "
-      f"4 x M3x6 screen")
+      f"4 x M3x6 screen" + ("  (plain M3 machine screws, printed threads)" if THREADS else "  (self-tapping)"))
