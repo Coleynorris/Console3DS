@@ -40,8 +40,9 @@ PORT = 5005
 OUT_W, OUT_H = 320, 240           # ESP32 screen = 3DS bottom screen
 TILE_W, TILE_H = 64, 48           # 5 x 5 tiles, multiples of 16 (JPEG blocks)
 FULL_IF_CHANGED = 16              # this many tiles changed (of 25) -> send one full frame
-JPEG_QUALITY = 90                 # lower = smaller/faster, uglier (was 70)
-JPEG_SUBSAMPLING = 0              # 0 = 4:4:4 full color detail (sharp colored text/edges)
+JPEG_QUALITY = 70                 # lower = smaller/faster, uglier. 90 + 4:4:4 looked sharper but made
+                                  # full frames ~2-3x bigger and slow to decode: ~1 s per frame on animated screens
+JPEG_SUBSAMPLING = 2              # 2 = 4:2:0 (fast, 16x16 blocks); 0 = 4:4:4 full color detail (much slower)
 MAX_BODY = 58000                  # must fit in the ESP32 buffer (60000)
 # Resize Azahar's bottom window so the game is drawn at exactly 2x (640x480).
 # An exact multiple shrinks back to 320x240 without blur; 400x300 (1.25x) can't.
