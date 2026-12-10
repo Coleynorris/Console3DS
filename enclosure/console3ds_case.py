@@ -342,17 +342,15 @@ def button_plate():
         .union(rrect(2 * BP_POST_OFF + BP_POST_D + 2, 2 * BP_POST_OFF + BP_POST_D + 2, 5.0, BP_T, z0, BTN_CX, BTN_CY))
     for (x, y) in BP_POSTS:
         p = p.cut(cyl(BP_SCREW_D, BP_T + 2, x, y, z0 - 1))
-    # leg holes on all 4 sides of each switch (legs + jumper plugs go through on whichever 2 sides they come out):
-    # 2 square holes per side, one per leg, so the support square stays tied on by 1.6 bridges (review 4)
+    # 4 leg holes per switch, one per leg, on the LEFT and RIGHT sides only (+-X, seen from the front):
+    # put every switch in with its legs left/right. The jumper plugs go through the holes onto the legs.
     s0 = BP_SUPPORT / 2
     o = s0 + BP_SLOT_W / 2
     for (bx, by) in BTN_POS.values():
         x, y = BTN_CX + bx, BTN_CY + by
         for s in (-1, 1):
             for k in (-1, 1):
-                a = k * BP_LEG_PITCH / 2
-                p = p.cut(box(BP_SLOT_W, BP_SLOT_W, BP_T + 2, x + s * o, y + a, z0 - 1))
-                p = p.cut(box(BP_SLOT_W, BP_SLOT_W, BP_T + 2, x + a, y + s * o, z0 - 1))
+                p = p.cut(box(BP_SLOT_W, BP_SLOT_W, BP_T + 2, x + s * o, y + k * BP_LEG_PITCH / 2, z0 - 1))
     return p
 
 # joystick opening + 4 full round posts at the measured holes (M3x8 from behind)
@@ -429,6 +427,7 @@ for name, shape in parts.items():
 #  test_print.stl          3 face pieces, face-down: buttons (4 pockets + plate posts; use button_plate.stl
 #                          with it), joystick (4 posts + opening),
 #                          screen (window + 4 posts + corner frame)
+#  test_joystick_buttons   button piece + joystick piece + button plate on one bed (to send out for printing)
 #  test_corner_top.stl     bottom-left corner of the TOP shell, face-down
 #  test_corner_bottom.stl  bottom-left corner of the BOTTOM shell, floor-down
 #                          -> together: lip fit, 1 case screw (M3x20) in its well, staircase ledge, USB-C slot
@@ -448,6 +447,17 @@ for name, region in test_regions.items():
 face_down = lambda shape: shape.rotate((0, 0, 0), (0, 1, 0), 180).translate((0, 0, T))
 cq.exporters.export(face_down(test), os.path.join(OUT, "test_print.stl"), tolerance=0.02, angularTolerance=0.1)
 cq.exporters.export(face_down(test), os.path.join(OUT, "test_print.step"))
+
+# test_joystick_buttons: one plate of parts for a hand-off print: the button piece + the joystick piece
+# (face-down, with their screw posts) and the button plate (flat), laid out close together on the bed.
+def _place(shape, cx, cy):
+    bb = shape.val().BoundingBox()
+    return shape.translate((cx - (bb.xmin + bb.xmax) / 2, cy - (bb.ymin + bb.ymax) / 2, -bb.zmin))
+
+
+jb = _place(face_down(top.intersect(test_regions["buttons"].cut(no_bosses))), -29, 26)     .union(_place(face_down(top.intersect(test_regions["joystick"].cut(no_bosses))), 29, 26))     .union(_place(parts["button_plate"], 0, -30))
+cq.exporters.export(jb, os.path.join(OUT, "test_joystick_buttons.stl"), tolerance=0.02, angularTolerance=0.1)
+cq.exporters.export(jb, os.path.join(OUT, "test_joystick_buttons.step"))
 corner = box(46, 30, T + 10, -80, -D / 2 + 15, -5)     # bottom-left corner: boss (-89,-27), lip, USB slot
 corner_top, corner_bot = top.intersect(corner), bottom.intersect(corner)
 cq.exporters.export(face_down(corner_top), os.path.join(OUT, "test_corner_top.stl"), tolerance=0.02, angularTolerance=0.1)

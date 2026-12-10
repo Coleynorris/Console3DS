@@ -53,7 +53,8 @@ Buttons:
   The switches can't move, the caps move freely in their holes.
   The posts stop 0.1 mm short on purpose, so the screws press the switches in: tighten until snug, not hard.
   If a switch still rattles, put a paper shim between it and the plate.
-- [ ] Push the jumper plugs onto the legs through the plate holes (one square hole per leg).
+- [ ] Put every switch in with its **legs left and right** (seen from the front): the plate only has holes there.
+- [ ] Push the jumper plugs onto the legs through the plate holes (4 square holes per switch, one per leg).
 - [ ] Close the case with the wires in: there's only about 7 mm above the breadboard for them to bend.
 - [ ] Press each cap hard about 30 times: every switch clicks and nothing comes out.
 
@@ -125,6 +126,7 @@ Corner pieces:
 - In the slicer preview (top shell / test_print, 0.2 layers): the stop-ring underside should end at 4.0 mm and
   the plate post tips at 7.0 mm (that gives the switches about 0.12 mm of preload).
 - Measure the switch leg spacing once (model assumes 12.5 x 5; the holes allow about +-0.4).
+- Button plate: only 4 leg holes per switch now, on the left and right sides (legs always left/right).
 
 ## Printed threads (2026-12-09)
 
