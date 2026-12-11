@@ -84,8 +84,10 @@ SCR_WINDOW_MARGIN = 0.5        # window is this much bigger than the active area
 SCR_WINDOW_CHAMFER = 1.5       # bevel on the window so your finger reaches the touch edges
 # Window edges measured on print 1 (seen from the front): 1 mm of picture hidden on the LEFT,
 # 2 mm of black (not picture) showing on the RIGHT. + = open the window further on that side.
-SCR_WIN_GROW_LEFT = 1.0
-SCR_WIN_GROW_RIGHT = -2.0
+# Review 6: keep the 0.5 margin on both sides (the PCB has +-0.5 play in its frame) -> 1.5 / -1.5.
+# Mount the screen with its pin header on the SAME side as print 1 (rotated 180 deg the offset flips).
+SCR_WIN_GROW_LEFT = 1.5
+SCR_WIN_GROW_RIGHT = -1.5
 SCR_PCB_CLR = 1.0              # total clearance around the PCB in the corner frame
 CRADLE_T = 1.6
 CRADLE_LEG = 10.0
@@ -150,13 +152,15 @@ JOY_CY = 5.0                   # 5 mm above centre (same reason as the buttons)
 JOY_METAL_H = 11.52            # PCB top -> top of the metal housing
 JOY_STICK_H = JOY_METAL_H + 18.0   # PCB top -> top of the black stick (black part is 18 above the metal)
 JOY_BODY = 25.14               # overall size of the stick mechanism (for the fit check)
-JOY_HOLE_D = 25.8              # opening at the face UNDERSIDE: the 19 mm stick passes through it, the 25 mm black
-                               # cap is above the face. Must stay < 2 x (post distance from stick - JOY_POST_D/2) = 25.8 (printed below)
+JOY_HOLE_D = 27.5              # opening at the face UNDERSIDE: the 19 mm stick passes through it, the 25 mm black
+                               # cap is above the face. Review 6: 27.5 for tilt room; it trims the stick side of the
+                               # posts, but only their top JOY_POST_TRIM_H mm (the threads end lower)
 JOY_HOLE_CHAMFER = 2.3         # 45 deg bevel up to the face top (30.6 mm there): the tilted stem swings wider the
                                # higher it is, a 1 mm bevel made it rub on the hole edge (print 1). 2.3 leaves
                                # only a 0.2 straight edge at 26 mm (review 5); the bevel starts above the posts
 JOY_FACE_ABOVE_PCB = 16.0      # face top -> joystick PCB top: face underside 2 above the metal, stick sticks out 13.5
                                # (was 18: the lower the face sits on the stem, the less the stem swings there)
+JOY_POST_TRIM_H = 4.0          # the opening is cut this far down into the posts (screw thread ends ~1.7 below)
 JOY_POST_D = 5.5               # full round posts, one per hole (small enough to miss the header solder tips)
 JOY_PILOT_D = 2.5              # M3x8 (only used if THREADS = False)
 JOY_BACK_CLR = 5.0             # behind the PCB: the bent header + plugs lie flat (they stick out past the PCB end)
@@ -378,12 +382,14 @@ def button_plate():
     return p
 
 # joystick opening + 4 full round posts at the measured holes (M3x8 from behind)
-top = top.cut(cyl(JOY_HOLE_D, FACE_T + 2, JOY_CX, JOY_CY, FACE_UNDER - 1))
-top = top.cut(cone_cut(JOY_HOLE_D, JOY_HOLE_CHAMFER, JOY_CX, JOY_CY))
 joy_pcb_top = T - JOY_FACE_ABOVE_PCB
 for (x, y) in JOY_HOLES.values():
     top = top.union(cyl(JOY_POST_D, FACE_UNDER - joy_pcb_top + 0.1, x, y, joy_pcb_top))
     top = top.cut(screw_hole(x, y, joy_pcb_top - 0.1, 8.0, JOY_PILOT_D))
+# opening cut AFTER the posts, reaching JOY_POST_TRIM_H down: trims the stick side of the post tops
+assert FACE_UNDER - JOY_POST_TRIM_H > joy_pcb_top + 8.0 + 1.0, "opening trim would reach the joystick screw threads"
+top = top.cut(cyl(JOY_HOLE_D, FACE_T + JOY_POST_TRIM_H + 1, JOY_CX, JOY_CY, FACE_UNDER - JOY_POST_TRIM_H))
+top = top.cut(cone_cut(JOY_HOLE_D, JOY_HOLE_CHAMFER, JOY_CX, JOY_CY))
 
 # screw bosses (top half)
 for (x, y) in BOSSES:
@@ -506,7 +512,7 @@ print(f"Screen window {ww:.1f} x {wd:.1f}, edges X {_wl:.1f} .. {_wr:.1f}")
 print(f"Joystick stick is {JOY_STICK_UV[0] - _hu:+.2f} mm from the hole-pattern centre (left-right); "
       f"hole centre spans: L {JOY_SPAN_LEFT - _d:.2f} R {JOY_SPAN_RIGHT - _d:.2f} T {JOY_SPAN_TOP - _d:.2f} B {JOY_SPAN_BOTTOM - _d:.2f}")
 _post_gap = min(math.hypot(x - JOY_CX, y - JOY_CY) for x, y in JOY_HOLES.values()) - JOY_POST_D / 2
-print(f"Joystick opening {JOY_HOLE_D} vs nearest post edge at radius {_post_gap:.2f} (max opening {2 * _post_gap:.2f})")
+print(f"Joystick opening {JOY_HOLE_D}: trims {JOY_HOLE_D / 2 - _post_gap:.2f} mm off the nearest post tops (top {JOY_POST_TRIM_H} mm only)")
 print(f"Joystick hole {JOY_HOLE_D} at the underside -> {JOY_HOLE_D + 2 * JOY_HOLE_CHAMFER} at the face top")
 print(f"Screws: 6 x M3x20 case (max {case_screw_max:.1f} long), 4 x M3x8 joystick, 4 x M3x8 button plate, "
       f"4 x M3x6 screen" + ("  (plain M3 machine screws, printed threads)" if THREADS else "  (self-tapping)"))
