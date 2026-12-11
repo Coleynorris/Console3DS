@@ -488,6 +488,14 @@ def _place(shape, cx, cy):
 jb = _place(face_down(top.intersect(test_regions["buttons"].cut(no_bosses))), -29, 26)     .union(_place(face_down(top.intersect(test_regions["joystick"].cut(no_bosses))), 29, 26))     .union(_place(parts["button_plate"], 0, -30))
 cq.exporters.export(jb, os.path.join(OUT, "test_joystick_buttons.stl"), tolerance=0.02, angularTolerance=0.1)
 cq.exporters.export(jb, os.path.join(OUT, "test_joystick_buttons.step"))
+
+# Both shells on one bed (top face-down, bottom upright), side by side with a 10 mm gap
+SHELLS_GAP = 10.0
+_dy = (D + SHELLS_GAP) / 2
+shells = _place(parts["top_shell"], 0, _dy).union(_place(parts["bottom_shell"], 0, -_dy))
+cq.exporters.export(shells, os.path.join(OUT, "shells_together.stl"), tolerance=0.02, angularTolerance=0.1)
+_sb = shells.val().BoundingBox()
+print(f"shells_together: {_sb.xlen:.1f} x {_sb.ylen:.1f} x {_sb.zlen:.1f} mm on the bed")
 corner = box(46, 30, T + 10, -80, -D / 2 + 15, -5)     # bottom-left corner: boss (-89,-27), lip, USB slot
 corner_top, corner_bot = top.intersect(corner), bottom.intersect(corner)
 cq.exporters.export(face_down(corner_top), os.path.join(OUT, "test_corner_top.stl"), tolerance=0.02, angularTolerance=0.1)
