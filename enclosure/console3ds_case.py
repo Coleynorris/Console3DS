@@ -1,3 +1,4 @@
+import math
 """
 Console3DS handheld enclosure - parametric model (CadQuery).
 
@@ -81,6 +82,10 @@ SCR_ACTIVE_OFF_X = 0.0         # assumed centred (owner: exact image position do
 SCR_ACTIVE_OFF_Y = 0.0
 SCR_WINDOW_MARGIN = 0.5        # window is this much bigger than the active area on each side
 SCR_WINDOW_CHAMFER = 1.5       # bevel on the window so your finger reaches the touch edges
+# Window edges measured on print 1 (seen from the front): 1 mm of picture hidden on the LEFT,
+# 2 mm of black (not picture) showing on the RIGHT. + = open the window further on that side.
+SCR_WIN_GROW_LEFT = 1.0
+SCR_WIN_GROW_RIGHT = -2.0
 SCR_PCB_CLR = 1.0              # total clearance around the PCB in the corner frame
 CRADLE_T = 1.6
 CRADLE_LEG = 10.0
@@ -127,16 +132,26 @@ BTN_POS = {"A": (BTN_SPACING, 0), "B": (0, -BTN_SPACING), "X": (0, BTN_SPACING),
 JOY_PCB_L = 33.65              # long side (the user's left-right)
 JOY_PCB_S = 25.85              # short side (the user's top-bottom)
 JOY_HOLE_DIA = 3.5
-JOY_HOLE_EDGES = {             # (from left or right edge, from top or bottom edge)
-    "TL": (3.43, 1.77), "BL": (3.5, 2.2), "TR": (0.8, 1.5), "BR": (0.8, 2.0)}
+JOY_HOLE_EDGES = {             # (from left or right edge, from top or bottom edge) - first measurement, only
+    "TL": (3.43, 1.77), "BL": (3.5, 2.2), "TR": (0.8, 1.5), "BR": (0.8, 2.0)}   # used for the left/right position now
+# Re-measured 2026-12-11 with calipers, OUTSIDE edge to outside edge of the holes (more reliable than the small
+# edge gaps above, which put the holes ~1 mm too close top-bottom: only 2 screws went in, the stick rubbed):
+JOY_SPAN_LEFT = 23.0           # A: the 2 left holes (pin side), top to bottom
+JOY_SPAN_RIGHT = 23.14         # B: the 2 right holes
+JOY_SPAN_TOP = 29.75           # C: the 2 top holes, left to right
+JOY_SPAN_BOTTOM = 29.55        # D: the 2 bottom holes
+# Metal box around the stick -> PCB edge: E = 8.64 from the left (pin side), H = 4.3 from the right.
+# Top/bottom (F = 1, I = 0) hit plastic tabs, not the box: the stick is centred top-bottom (owner).
+JOY_BOX_FROM_LEFT = 8.64
+JOY_BOX_FROM_RIGHT = 4.3
 # In the case the PCB is turned 90 deg (long side vertical) with the pin-header end at the BOTTOM.
 JOY_CX = -73.0                 # stick centre on the case
 JOY_CY = 5.0                   # 5 mm above centre (same reason as the buttons)
 JOY_METAL_H = 11.52            # PCB top -> top of the metal housing
 JOY_STICK_H = JOY_METAL_H + 18.0   # PCB top -> top of the black stick (black part is 18 above the metal)
 JOY_BODY = 25.14               # overall size of the stick mechanism (for the fit check)
-JOY_HOLE_D = 26.0              # opening at the face UNDERSIDE: the 19 mm stick passes through it, the 25 mm black
-                               # cap is above the face. Must stay < 2 x (post distance from stick - JOY_POST_D/2) = 26.2
+JOY_HOLE_D = 25.8              # opening at the face UNDERSIDE: the 19 mm stick passes through it, the 25 mm black
+                               # cap is above the face. Must stay < 2 x (post distance from stick - JOY_POST_D/2) = 25.8 (printed below)
 JOY_HOLE_CHAMFER = 2.3         # 45 deg bevel up to the face top (30.6 mm there): the tilted stem swings wider the
                                # higher it is, a 1 mm bevel made it rub on the hole edge (print 1). 2.3 leaves
                                # only a 0.2 straight edge at 26 mm (review 5); the bevel starts above the posts
@@ -241,9 +256,17 @@ def _joy_hole_uv(name):
     return u, v
 
 
-_uv = {n: _joy_hole_uv(n) for n in JOY_HOLE_EDGES}
-# the stick is assumed to be in the middle of the 4 holes
-JOY_STICK_UV = (sum(u for u, _ in _uv.values()) / 4, sum(v for _, v in _uv.values()) / 4)
+_old = {n: _joy_hole_uv(n) for n in JOY_HOLE_EDGES}
+# left-right centre of the hole pattern: kept from the first measurement (mean of the 4 old hole centres)
+_hu = sum(u for u, _ in _old.values()) / 4
+_hv = sum(v for _, v in _old.values()) / 4
+_d = JOY_HOLE_DIA
+_uv = {"TL": (_hu - (JOY_SPAN_TOP - _d) / 2, _hv + (JOY_SPAN_LEFT - _d) / 2),
+       "BL": (_hu - (JOY_SPAN_BOTTOM - _d) / 2, _hv - (JOY_SPAN_LEFT - _d) / 2),
+       "TR": (_hu + (JOY_SPAN_TOP - _d) / 2, _hv + (JOY_SPAN_RIGHT - _d) / 2),
+       "BR": (_hu + (JOY_SPAN_BOTTOM - _d) / 2, _hv - (JOY_SPAN_RIGHT - _d) / 2)}
+# stick = middle of the metal box left-right (E/H); centred top-bottom on the holes
+JOY_STICK_UV = ((JOY_BOX_FROM_LEFT - JOY_BOX_FROM_RIGHT) / 2, _hv)
 
 
 def joy_to_case(u, v):
@@ -267,9 +290,10 @@ bottom = body.intersect(box(W + 10, D + 10, SPLIT_Z + 5, 0, 0, -5))
 
 # ---------------- TOP SHELL ----------------
 # screen window
-wx = SCR_CX + SCR_ACTIVE_OFF_X
 wy = SCR_CY + SCR_ACTIVE_OFF_Y
-ww = SCR_ACTIVE_X + 2 * SCR_WINDOW_MARGIN
+_wl = SCR_CX + SCR_ACTIVE_OFF_X - (SCR_ACTIVE_X / 2 + SCR_WINDOW_MARGIN) - SCR_WIN_GROW_LEFT    # left edge
+_wr = SCR_CX + SCR_ACTIVE_OFF_X + (SCR_ACTIVE_X / 2 + SCR_WINDOW_MARGIN) + SCR_WIN_GROW_RIGHT   # right edge
+wx, ww = (_wl + _wr) / 2, _wr - _wl
 wd = SCR_ACTIVE_Y + 2 * SCR_WINDOW_MARGIN
 top = top.cut(box(ww, wd, FACE_T + 2, wx, wy, FACE_UNDER - 1))
 top = top.cut(bevel_cut(ww, wd, SCR_WINDOW_CHAMFER, wx, wy))
@@ -478,6 +502,11 @@ print("Joystick holes on the case: " + ", ".join(f"{n}=({x:.2f},{y:.2f})" for n,
 print(f"USB-C slot centre at Z={USB_ZC:.1f}, X={USB_X:.1f}")
 print(f"Breadboard bay {bb_in_x:.1f} x {bb_in_y:.1f} mm, breadboard top at Z={FLOOR_T + BB_H:.1f}")
 print(f"Button plate posts {FACE_UNDER - btn_base_z - BP_PRELOAD:.2f} tall ({BP_PRELOAD} preload on the switches), plate {BP_T} thick, plate bottom at Z={btn_base_z - BP_T:.2f}")
+print(f"Screen window {ww:.1f} x {wd:.1f}, edges X {_wl:.1f} .. {_wr:.1f}")
+print(f"Joystick stick is {JOY_STICK_UV[0] - _hu:+.2f} mm from the hole-pattern centre (left-right); "
+      f"hole centre spans: L {JOY_SPAN_LEFT - _d:.2f} R {JOY_SPAN_RIGHT - _d:.2f} T {JOY_SPAN_TOP - _d:.2f} B {JOY_SPAN_BOTTOM - _d:.2f}")
+_post_gap = min(math.hypot(x - JOY_CX, y - JOY_CY) for x, y in JOY_HOLES.values()) - JOY_POST_D / 2
+print(f"Joystick opening {JOY_HOLE_D} vs nearest post edge at radius {_post_gap:.2f} (max opening {2 * _post_gap:.2f})")
 print(f"Joystick hole {JOY_HOLE_D} at the underside -> {JOY_HOLE_D + 2 * JOY_HOLE_CHAMFER} at the face top")
 print(f"Screws: 6 x M3x20 case (max {case_screw_max:.1f} long), 4 x M3x8 joystick, 4 x M3x8 button plate, "
       f"4 x M3x6 screen" + ("  (plain M3 machine screws, printed threads)" if THREADS else "  (self-tapping)"))

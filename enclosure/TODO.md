@@ -133,3 +133,15 @@ Corner pieces:
 - Every hole a screw goes into (case bosses, joystick, button plate, screen) now has a printed M3 thread
   (pitch 0.5, a bit oversize for print shrink, 45 deg lead-in): plain M3 machine screws, no self-tappers.
   `THREADS = False` in the script brings back the plain self-tap pilot holes.
+
+## Print 1 fixes: screen window + joystick holes (2026-12-11)
+
+- Screen window: opens 1 mm further left (picture was hidden there) and stops 2 mm sooner on the right
+  (black band showed). Tune with `SCR_WIN_GROW_LEFT` / `SCR_WIN_GROW_RIGHT`.
+- Joystick holes re-measured outer edge to outer edge (A 23.0, B 23.14, C 29.75, D 29.55, hole 3.5):
+  the posts were ~1.1 mm too close top-bottom, so only 2 screws went in and the board sat crooked.
+  Posts moved to the measured spacing.
+- The stick is 0.84 mm off the hole-pattern centre (metal box 8.64 from the left, 4.3 from the right):
+  the opening is now centred on the stick, not on the holes. Opening 25.8 (largest that misses the posts).
+- Test again with `test_joystick_buttons`: all 4 screws should go in by hand, and the stick should
+  not touch the opening edge at full tilt in any direction.
