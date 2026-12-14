@@ -481,8 +481,11 @@ cq.exporters.export(face_down(test), os.path.join(OUT, "test_print.step"))
 # test_joystick_buttons: one plate of parts for a hand-off print: the button piece + the joystick piece
 # (face-down, with their screw posts) and the button plate (flat), laid out close together on the bed.
 def _place(shape, cx, cy):
-    bb = shape.val().BoundingBox()
-    return shape.translate((cx - (bb.xmin + bb.xmax) / 2, cy - (bb.ymin + bb.ymax) / 2, -bb.zmin))
+    """Centre a part at (cx, cy) and put its lowest point on the bed (z = 0). Uses the real mesh points:
+    OCC's BoundingBox() is padded (the printed threads made the top shell float 0.75 mm above the bed)."""
+    pts = shape.val().tessellate(0.02, 0.1)[0]
+    xs, ys, zs = [q.x for q in pts], [q.y for q in pts], [q.z for q in pts]
+    return shape.translate((cx - (min(xs) + max(xs)) / 2, cy - (min(ys) + max(ys)) / 2, -min(zs)))
 
 
 jb = _place(face_down(top.intersect(test_regions["buttons"].cut(no_bosses))), -29, 26)     .union(_place(face_down(top.intersect(test_regions["joystick"].cut(no_bosses))), 29, 26))     .union(_place(parts["button_plate"], 0, -30))
@@ -494,8 +497,10 @@ SHELLS_GAP = 10.0
 _dy = (D + SHELLS_GAP) / 2
 shells = _place(parts["top_shell"], 0, _dy).union(_place(parts["bottom_shell"], 0, -_dy))
 cq.exporters.export(shells, os.path.join(OUT, "shells_together.stl"), tolerance=0.02, angularTolerance=0.1)
-_sb = shells.val().BoundingBox()
-print(f"shells_together: {_sb.xlen:.1f} x {_sb.ylen:.1f} x {_sb.zlen:.1f} mm on the bed")
+cq.exporters.export(shells, os.path.join(OUT, "shells_together.step"))
+_sp = shells.val().tessellate(0.02, 0.1)[0]
+_ext = [max(getattr(q, a) for q in _sp) - min(getattr(q, a) for q in _sp) for a in "xyz"]
+print("shells_together: %.1f x %.1f x %.1f mm on the bed" % tuple(_ext))
 corner = box(46, 30, T + 10, -80, -D / 2 + 15, -5)     # bottom-left corner: boss (-89,-27), lip, USB slot
 corner_top, corner_bot = top.intersect(corner), bottom.intersect(corner)
 cq.exporters.export(face_down(corner_top), os.path.join(OUT, "test_corner_top.stl"), tolerance=0.02, angularTolerance=0.1)
