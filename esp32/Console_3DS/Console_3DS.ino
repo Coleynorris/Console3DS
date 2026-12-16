@@ -44,6 +44,8 @@
 #define JOY_SW_PIN  33
 #define INVERT_X    false
 #define INVERT_Y    true      // your stick reads up as down
+#define ROTATE_STICK true     // the joystick sits turned 90 deg in the case (so its holes line up with the posts):
+                              // without this, right = down, up = right, left = up, down = left in the game
 #define DEADZONE    8         // percent
 #define STICK_STEP  3         // only send if a value moved by at least this much
 
@@ -337,6 +339,11 @@ void readStick() {
 
   int x = normalize(readAvg(JOY_X_PIN), joyCenterX, INVERT_X);
   int y = normalize(readAvg(JOY_Y_PIN), joyCenterY, INVERT_Y);
+  if (ROTATE_STICK) {          // turn the reading 90 deg back (pushing right was read as down, up as right)
+    int t = x;
+    x = -y;
+    y = t;
+  }
 
   bool moved    = abs(x - sentX) >= STICK_STEP || abs(y - sentY) >= STICK_STEP;
   bool released = (x == 0 && y == 0) && (sentX != 0 || sentY != 0);
