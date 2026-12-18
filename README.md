@@ -1,3 +1,9 @@
+# GitHub: [github.com/Coleynorris/Console3DS](https://github.com/Coleynorris/Console3DS)
+
+## Download Console3DS.exe: [Releases (latest: v1.2)](https://github.com/Coleynorris/Console3DS/releases/latest)
+
+---
+
 # Console3DS
 
 A homemade 3DS-style handheld: an **ESP32** with a touchscreen, 4 buttons and a joystick acts
