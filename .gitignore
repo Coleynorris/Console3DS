@@ -17,5 +17,3 @@ __pycache__/
 # Launcher settings (chosen game / Azahar path, per PC)
 console3ds_config.json
 
-# Project photo (kept locally only)
-whole_project.jpg
